@@ -247,6 +247,7 @@
       max-width: 800px;
       aspect-ratio: 16 / 9;
       margin: 0 auto;
+      container-type: inline-size;
     }
 
     .video iframe {
@@ -277,43 +278,69 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 14px;
-      border: 1px solid #ddd;
+      justify-content: flex-start;
+      gap: clamp(6px, 1.8cqw, 14px);
+      padding: 7cqw 7cqw 0;
+      text-align: center;
+      text-decoration: none;
       border-radius: 4px;
       overflow: hidden;
-      background: #fff url("resources/preview.png") center / contain no-repeat;
+      /* night sky and skyline from the opening frame of the NeurIPS recording (logo and text removed) */
+      background: #2a1a48 url("resources/video_bg.jpg") center bottom / cover no-repeat;
     }
 
     .video-card::before {
       content: "";
       position: absolute;
       inset: 0;
-      background: rgba(0, 0, 0, 0.38);
+      background: transparent;
       transition: background 0.2s;
     }
 
     .video-card:hover::before {
-      background: rgba(0, 0, 0, 0.28);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .video-card .vc-title {
+      position: relative;
+      color: #fff;
+      font-size: clamp(15px, 3.8cqw, 30px);
+      line-height: 1.25;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .video-card .vc-authors {
+      position: relative;
+      color: #d4c6ee;
+      font-size: clamp(11px, 2.1cqw, 17px);
+    }
+
+    /* small screens: the names are already in the page header, so the card shows only the title */
+    @container (max-width: 520px) {
+      .video-card .vc-authors {
+        display: none;
+      }
     }
 
     .video-card .play {
       position: relative;
-      width: 84px;
-      height: 84px;
+      width: clamp(40px, 9cqw, 72px);
+      height: clamp(40px, 9cqw, 72px);
+      margin-top: clamp(2px, 1.2cqw, 10px);
       border-radius: 50%;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.45);
       transition: transform 0.2s, background 0.2s;
     }
 
     .video-card .play::after {
       content: "";
       position: absolute;
-      left: 32px;
-      top: 26px;
-      border-style: solid;
-      border-width: 16px 0 16px 26px;
-      border-color: transparent transparent transparent #fff;
+      left: 38%;
+      top: 30%;
+      width: 31%;
+      height: 40%;
+      background: #fff;
+      clip-path: polygon(0 0, 100% 50%, 0 100%);
     }
 
     .video-card:hover .play {
@@ -324,9 +351,9 @@
     .video-card .label {
       position: relative;
       color: #fff;
-      font-size: 19px;
+      font-size: clamp(12px, 2.3cqw, 18px);
       font-weight: 400;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.45);
       padding: 5px 16px;
       border-radius: 999px;
     }
@@ -427,7 +454,7 @@
        video. A YouTube link is embedded in the page instead.
        Left empty, the box says "SlidesLive video recording coming soon". -->
   <h1 id="video">Video</h1>
-  <div class="video" id="video-frame" data-video="">
+  <div class="video" id="video-frame" data-video="https://neurips.cc/virtual/2026/loc/sydney/poster/155066">
     <div class="video-placeholder">SlidesLive video recording coming soon</div>
   </div>
 
@@ -620,11 +647,16 @@
       } else {
         // SlidesLive (NeurIPS) and most other hosts refuse to be embedded here: link out instead
         var host = "the video page";
-        try { host = /(^|\.)slideslive\./.test(new URL(url).hostname) ? "SlidesLive" : new URL(url).hostname.replace(/^www\./, ""); } catch (e) { }
+        try {
+          var h = new URL(url).hostname;
+          host = /(^|\.)slideslive\./.test(h) ? "SlidesLive" : /(^|\.)neurips\.cc$/.test(h) ? "the NeurIPS site" : h.replace(/^www\./, "");
+        } catch (e) { }
         el = document.createElement("a");
         el.className = "video-card";
         el.href = url; el.target = "_blank"; el.rel = "noopener";
-        el.innerHTML = '<span class="play"></span><span class="label"></span>';
+        el.innerHTML = '<span class="vc-title"></span><span class="vc-authors"></span><span class="play"></span><span class="label"></span>';
+        el.querySelector(".vc-title").innerHTML = document.querySelector(".title").innerHTML;
+        el.querySelector(".vc-authors").textContent = Array.from(document.querySelectorAll(".authors span"), function (a) { return a.textContent; }).join(" \u00b7 ");
         el.querySelector(".label").textContent = "Watch on " + host;
         var top = document.getElementById("video-link");   // optional [Video] link at the top
         if (top) { top.href = url; top.target = "_blank"; top.rel = "noopener"; }
